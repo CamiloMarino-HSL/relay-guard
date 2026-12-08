@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="relay-mode" content="demo">
+  <meta name="description" content="A webhook reliability workbench. Catch duplicates, quarantine broken contracts and recover failed deliveries with an evidence trail.">
+  <meta name="theme-color" content="#f6f5f1">
+  <title>RelayGuard — every event, accounted for</title>
+  <link rel="icon" href="./favicon.svg"><link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to event inbox</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#main" aria-label="RelayGuard home"><span class="brand-mark" aria-hidden="true">r<span>↗</span></span><span>relayguard<span class="brand-caption">BY HIVE SYSTEMS LABS</span></span></a>
+    <div class="workspace"><span class="workspace-icon">H</span><div>Hive workspace<small>Integration engineering</small></div><span class="workspace-dots" aria-hidden="true">···</span></div>
+    <p class="nav-label">WORKSPACE</p>
+    <nav aria-label="Main navigation">
+      <a class="nav-item active" href="#main"><span aria-hidden="true">▦</span> Event inbox <span id="nav-count" class="nav-count">0</span></a>
+      <a class="nav-item" href="#contract-lab"><span aria-hidden="true">⌘</span> Contract lab</a>
+      <button class="nav-item" id="nav-evidence"><span aria-hidden="true">↗</span> Export evidence</button>
+    </nav>
+    <div class="sidebar-guide"><span class="eyebrow">BUILT FOR THE UNHAPPY PATH</span><h2>Failures happen.<br>Lost orders shouldn't.</h2><p>Receive. Verify. Deliver.<br>Recover with the same event ID.</p><a href="https://github.com/CamiloMarino-HSL/relay-guard#how-it-works" target="_blank" rel="noreferrer">Explore the architecture <span aria-hidden="true">↗</span></a></div>
+    <div class="sidebar-bottom"><span class="avatar">H</span><div>Hive Systems Labs<small>Open-source engineering</small></div></div>
+  </aside>
+  <div class="main-wrap">
+    <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong>Event inbox</strong></div><div class="topbar-actions"><span class="environment" id="mode-badge">INTERACTIVE DEMO</span><a class="repo-link" href="https://github.com/CamiloMarino-HSL/relay-guard" target="_blank" rel="noreferrer">Source code ↗</a></div></header>
+    <main id="main">
+      <div class="intro"><div><div class="eyebrow"><span class="tiny-square"></span> THE WEBHOOK RELIABILITY WORKBENCH</div><h1>Every event. <span>Accounted for.</span></h1><p>Your integrations will fail. Make recovery the easy part.</p></div><button class="button secondary" id="seed">↻ <span>Reset demo</span></button></div>
+      <div class="mode-note" id="mode-note">Browser simulation · synthetic orders · no data leaves your browser. The repository includes the real Node.js + SQLite service.</div>
+      <section class="metrics" aria-label="Delivery metrics">
+        <article class="metric"><div class="metric-label">Unique events <span aria-hidden="true">↙</span></div><strong id="metric-total">0</strong><small>One identity per incoming order</small></article>
+        <article class="metric"><div class="metric-label">Delivered <span class="green" aria-hidden="true">✓</span></div><strong id="metric-delivered">0</strong><small id="delivery-rate">Awaiting incoming events</small></article>
+        <article class="metric"><div class="metric-label">Needs attention <span class="orange" aria-hidden="true">!</span></div><strong id="metric-attention">0</strong><small>Dead letters + contract issues</small></article>
+        <article class="metric"><div class="metric-label">Duplicates blocked <span aria-hidden="true">⧉</span></div><strong id="metric-duplicates">0</strong><small>Extra deliveries prevented at intake</small></article>
+      </section>
+      <section class="pipeline" aria-label="Integration pipeline"><div class="pipeline-step"><span class="step-icon">↘</span><div><strong>Order source</strong><small>order.created</small></div></div><span class="pipeline-arrow" aria-hidden="true">────────→</span><div class="pipeline-step"><span class="step-icon guard">r↗</span><div><strong>RelayGuard</strong><small>Validate · deduplicate · persist</small></div></div><span class="pipeline-arrow" aria-hidden="true">────────→</span><div class="pipeline-step"><span class="step-icon">▤</span><div><strong id="destination-name">Demo ERP</strong><small id="destination-health"><span class="dot down"></span> Offline · failures simulated</small></div></div></section>
+      <section class="incident" id="incident"><div class="incident-symbol" aria-hidden="true">!</div><div class="incident-copy"><strong id="incident-title">A recoverable incident, ready to investigate.</strong><p id="incident-description">Restore the destination, then replay failed events. The original payload stays intact.</p></div><button class="button" id="health">Restore ERP <span aria-hidden="true">↗</span></button><button class="button secondary" id="replay-all">Replay eligible</button></section>
+      <div class="inbox-grid">
+        <section class="panel inbox" aria-labelledby="inbox-title"><div class="panel-heading"><div><h2 id="inbox-title">Event inbox <span id="event-count">0</span></h2><p>Follow the event, from intake to recovery.</p></div><span class="live-label"><span class="dot"></span> <span id="live-label">Local simulation</span></span></div>
+          <div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search event, order or customer" aria-label="Search events"></label><label class="status-filter"><span class="sr-only">Filter by status</span><select id="status"><option value="all">All statuses</option><option value="delivered">Delivered</option><option value="dead">Dead letter</option><option value="quarantined">Quarantined</option><option value="retrying">Retrying</option><option value="queued">Queued</option><option value="delivering">Delivering</option></select></label></div>
+          <div class="table-scroll"><table><thead><tr><th scope="col">EVENT / CUSTOMER</th><th scope="col">STATUS</th><th scope="col">ATTEMPTS</th><th scope="col">VALUE</th></tr></thead><tbody id="event-list"></tbody></table></div>
+          <div id="empty" class="empty" hidden>No matching events. Try a different search or load the sample incident.</div>
+          <div class="table-footer"><span id="table-caption">Showing the latest 200 events at most</span><span>Idempotency by event ID <span aria-hidden="true">↗</span></span></div>
+        </section>
+        <aside class="panel detail" aria-labelledby="detail-title"><div class="panel-heading"><div><span class="eyebrow">EVENT INSPECTOR</span><h2 id="detail-title" tabindex="-1">Select an event</h2></div><span class="inspector-icon" aria-hidden="true">⌁</span></div><div id="detail-body"><p class="empty">Choose an event to inspect its delivery history.</p></div></aside>
+      </div>
+      <section class="panel contract-lab" id="contract-lab" aria-labelledby="contract-title"><div class="contract-explainer"><div class="eyebrow">TRY THE BOUNDARIES</div><h2 id="contract-title">Break the contract.<br>Keep the system intact.</h2><p>Validate an order before sending it. Try a decimal amount, a missing customer, or send the same ID twice.</p><div class="contract-rules"><code>amount_cents → integer ≥ 0</code><code>currency → 3 uppercase letters</code><code>id → unique, immutable identity</code></div><p class="hint">Contract failures are quarantined. Corrected events require a new ID so the original evidence is preserved.</p></div><div class="editor"><label for="payload">ORDER EVENT <span>application/json</span></label><textarea id="payload" spellcheck="false" rows="12" aria-describedby="validation"></textarea><div class="editor-actions"><button class="button secondary" id="validate">Validate only</button><button class="button" id="send">Send to inbox ↗</button><button class="text-button" id="new-id">New event ID</button></div><p id="validation" role="status">Validation does not deliver the event.</p></div></section>
+      <footer class="footer"><span>RelayGuard <span class="footer-dot">·</span> Built by Hive Systems Labs</span><button class="text-button mobile-evidence" id="mobile-evidence">Export evidence ↗</button><span>At-least-once delivery. Explicit recovery. No silent failures.</span></footer>
+    </main>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="login"><form id="login-form"><span class="eyebrow">LOCAL SERVICE</span><h2>Connect your console</h2><p>Paste the admin token from your server terminal.<br>It stays in memory in this tab.</p><label for="admin-token">Admin token</label><input id="admin-token" type="password" required autocomplete="off" minlength="24"><button class="button" type="submit">Connect</button><p id="login-error" role="alert"></p></form></dialog>
+</body>
+</html>

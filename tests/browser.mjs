@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { resolve, extname } from 'node:path';
+import { chromium } from 'playwright';
+import { createApp } from '../src/server.mjs';
+import { Store } from '../src/store.mjs';
+import { sample } from '../public/fixtures.js';
+
+const root = resolve(import.meta.dirname, '..');
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const staticServer = createServer(async (req, res) => {
+  const filename = new URL(req.url, 'http://localhost').pathname;
+  if (!/^\/(?:index\.html|app\.js|demo\.js|contract\.js|fixtures\.js|style\.css|favicon\.svg)?$/.test(filename)) { res.writeHead(404); return res.end(); }
+  try { const file = filename === '/' ? '/index.html' : filename; res.writeHead(200, { 'Content-Type': mime[extname(file)] }); res.end(await readFile(resolve(root, 'public', file.slice(1)))); }
+  catch { res.writeHead(404); res.end(); }
+});
+const listen = server => new Promise(resolveListen => server.listen(0, '127.0.0.1', () => resolveListen(`http://127.0.0.1:${server.address().port}`)));
+const close = server => new Promise(resolveClose => { server.closeAllConnections(); server.close(resolveClose); });
+let checks = 0;
+function check(name, condition = true) { assert.ok(condition, name); checks++; console.log(`PASS ${name}`); }
+const errors = [];
+const chromePath = process.env.CHROME_PATH || (process.platform === 'win32' && existsSync('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe') ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' : undefined);
+const store = new Store();
+const adminToken = 'browser-test-token-not-for-production';
+const { server: liveServer } = createApp({ store, adminToken, webhookSecret: 'browser-test-webhook-secret-only', autoWork: false });
+const staticUrl = await listen(staticServer), liveUrl = await listen(liveServer);
+let browser;
+try {
+  browser = await chromium.launch({ headless: true, ...(chromePath ? { executablePath: chromePath } : {}) });
+  const page = await browser.newPage({ viewport: { width: 1512, height: 1100 }, deviceScaleFactor: 1 });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(staticUrl); await page.waitForFunction(() => document.getElementById('metric-total').textContent === '5');
+  check('sample incident loads with five events');
+  check('seeded metrics', await page.locator('#metric-delivered').textContent() === '1' && await page.locator('#metric-attention').textContent() === '4');
+  await mkdir(resolve(root, 'docs'), { recursive: true });
+  await page.screenshot({ path: resolve(root, 'docs/screenshot.png'), fullPage: true });
+  const target = page.locator('[data-id="evt_atelier_1049"]');
+  await target.focus(); await page.waitForTimeout(1400);
+  check('polling preserves keyboard focus', await target.evaluate(element => element === document.activeElement));
+  await target.press('Enter');
+  await page.locator('[data-tab="payload"]').click();
+  await page.waitForFunction(() => document.querySelector('.payload-view') !== null);
+  const originalPayload = await page.locator('.payload-view').textContent();
+  check('inspector tabs preserve keyboard focus', await page.locator('[data-tab="payload"]').evaluate(element => element === document.activeElement));
+  await page.locator('#search').fill('Cedar');
+  check('search filters by customer', await page.locator('#event-list tr').count() === 1);
+  await page.locator('#search').fill('no matching customer'); check('empty-state feedback', await page.locator('#empty').isVisible());
+  await page.locator('#search').fill(''); await page.locator('#status').selectOption('quarantined');
+  check('status filter', await page.locator('#event-list tr').count() === 1);
+  await page.locator('#status').selectOption('all');
+  await page.locator('#health').click(); await page.locator('#replay-all').click();
+  await page.waitForFunction(() => document.getElementById('metric-delivered').textContent === '3', { timeout: 10000 });
+  check('recovery delivers both transient failures');
+  check('permanent failure and quarantine remain visible', await page.locator('#metric-attention').textContent() === '2');
+  await page.locator('[data-id="evt_atelier_1049"]').click();
+  await page.locator('[data-tab="payload"]').click();
+  check('replay preserves original payload', await page.locator('.payload-view').textContent() === originalPayload);
+  check('delivered events cannot be replayed in inspector', await page.locator('[data-replay]').count() === 0);
+  const event = sample('evt_browser_test');
+  await page.locator('#payload').fill(JSON.stringify(event)); await page.locator('#validate').click();
+  check('validate-only does not enqueue', await page.locator('#metric-total').textContent() === '5');
+  await page.locator('#send').click(); await page.waitForFunction(() => document.getElementById('metric-total').textContent === '6');
+  await page.locator('#send').click();
+  check('duplicate intake does not add another event', await page.locator('#metric-total').textContent() === '6' && await page.locator('#metric-duplicates').textContent() === '2');
+  event.data.amount_cents = 1; await page.locator('#payload').fill(JSON.stringify(event)); await page.locator('#send').click();
+  check('identity conflict is explained', /different content/.test(await page.locator('#toast').textContent()));
+  event.id = 'evt_browser_bad'; event.data.amount_cents = 0.5;
+  await page.locator('#payload').fill(JSON.stringify(event)); await page.locator('#send').click();
+  check('invalid contract is quarantined', /Quarantined/.test(await page.locator('#validation').textContent()));
+  event.id = 'evt_browser_xss'; event.data.amount_cents = 20; event.data.customer = '<img src=x onerror="window.xssRan=true">';
+  await page.locator('#payload').fill(JSON.stringify(event)); await page.locator('#send').click();
+  check('hostile customer text is escaped', !await page.evaluate(() => window.xssRan) && await page.locator('#event-list img').count() === 0);
+  const downloaded = page.waitForEvent('download'); await page.locator('#nav-evidence').click(); const download = await downloaded;
+  const bundle = JSON.parse(await readFile(await download.path(), 'utf8'));
+  check('evidence export contains events and audit hashes', bundle.events.length === 8 && bundle.audit.every(row => /^[a-f0-9]{64}$/.test(row.hash)));
+  await page.reload(); await page.waitForFunction(() => document.getElementById('metric-total').textContent === '8');
+  check('demo survives a browser reload');
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  mobile.on('pageerror', error => errors.push(error.message));
+  await mobile.goto(staticUrl); await mobile.waitForFunction(() => document.getElementById('metric-total').textContent === '5');
+  check('mobile layout has no document overflow', await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  check('evidence export is reachable on mobile', await mobile.locator('#mobile-evidence').isVisible());
+  await mobile.screenshot({ path: resolve(root, 'docs/mobile.png'), fullPage: true });
+  await mobile.close();
+  await page.goto(`${liveUrl}/#token=${adminToken}`); await page.waitForFunction(() => document.getElementById('mode-badge').textContent === 'LOCAL SERVICE');
+  await page.waitForFunction(() => document.getElementById('metric-total').textContent === '0');
+  check('live service connects using fragment token', !(await page.locator('#login').isVisible()));
+  check('token is removed from browser address', !page.url().includes('token'));
+  await page.locator('#seed').click(); await page.waitForFunction(() => document.getElementById('metric-total').textContent === '5');
+  check('live console loads persisted server fixtures', store.stats().total === 5);
+  await page.reload(); await page.waitForFunction(() => document.getElementById('login').open);
+  check('admin token is not persisted across reloads');
+  await page.locator('#admin-token').fill(adminToken); await page.locator('#login-form button').click();
+  await page.waitForFunction(() => !document.getElementById('login').open);
+  check('manual admin login reconnects');
+  check('no uncaught browser errors', errors.length === 0);
+  console.log(`Browser checks passed: ${checks}. Screenshots: docs/screenshot.png, docs/mobile.png`);
+} finally {
+  await browser?.close(); await close(staticServer); await close(liveServer); store.close();
+}

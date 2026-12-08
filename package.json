@@ -1,0 +1,21 @@
+{
+  "name": "relay-guard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A durable webhook inbox with contract validation, duplicate protection, retries and incident evidence.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "demo:send": "node scripts/send.mjs",
+    "check": "node --check src/server.mjs && node --check public/app.js && node --check public/demo.js"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}
