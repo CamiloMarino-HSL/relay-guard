@@ -3,10 +3,14 @@ export const CONTRACT = {
   fields: { order_id: 'string', amount_cents: 'nonnegative integer', currency: '3 uppercase letters', customer: 'string' }
 };
 
+export function validEventId(id) {
+  return typeof id === 'string' && /^[a-zA-Z0-9._:-]{1,120}$/.test(id) && id !== '.' && id !== '..';
+}
+
 export function validateEvent(event) {
   const issues = [];
   if (!event || typeof event !== 'object' || Array.isArray(event)) return ['Event must be a JSON object.'];
-  if (typeof event.id !== 'string' || !/^[a-zA-Z0-9._:-]{1,120}$/.test(event.id)) issues.push('id must contain 1–120 letters, numbers, dots, colons, dashes or underscores.');
+  if (!validEventId(event.id)) issues.push('id must contain 1–120 letters, numbers, dots, colons, dashes or underscores; "." and ".." are reserved.');
   if (event.type !== CONTRACT.type) issues.push('type must be order.created.');
   const d = event.data;
   if (!d || typeof d !== 'object' || Array.isArray(d)) return [...issues, 'data must be an object.'];

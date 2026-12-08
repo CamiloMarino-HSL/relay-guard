@@ -17,7 +17,7 @@ Local base URL: `http://127.0.0.1:4318`. No CORS access is enabled. JSON request
 }
 ```
 
-`id`: 1–120 ASCII letters, numbers, dots, colons, dashes or underscores. `order_id` and `customer`: nonblank strings, at most 160 characters. `amount_cents`: a nonnegative JavaScript safe integer. `currency`: three uppercase letters. Additional fields are preserved and participate in content identity.
+`id`: 1–120 ASCII letters, numbers, dots, colons, dashes or underscores; the exact values `.` and `..` are reserved because URL paths normalize them. `order_id` and `customer`: nonblank strings, at most 160 characters. `amount_cents`: a nonnegative JavaScript safe integer. `currency`: three uppercase letters. Additional fields are preserved and participate in content identity.
 
 ## Signed ingestion
 

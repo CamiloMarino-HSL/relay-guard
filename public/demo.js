@@ -1,14 +1,14 @@
-import { canonical, validateEvent, retryDelay, retryable } from './contract.js';
+import { canonical, validateEvent, validEventId, retryDelay, retryable } from './contract.js';
 import { fixtures } from './fixtures.js';
 
 const KEY = 'relayguard-demo-v1';
 const allowedStatuses = new Set(['queued', 'delivering', 'retrying', 'delivered', 'dead', 'quarantined']);
 function validSnapshot(saved) {
-  if (!saved || !Array.isArray(saved.events) || saved.events.length > 200 || !Array.isArray(saved.audit) || saved.audit.length > 5000 || !['up', 'down'].includes(saved.health)) return false;
+  if (!saved || !Array.isArray(saved.events) || saved.events.length > 200 || !Array.isArray(saved.audit) || !['up', 'down'].includes(saved.health)) return false;
   const identities = new Set();
   for (const event of saved.events) {
     if (!event || !event.payload || typeof event.id !== 'string' || event.id !== event.payload.id || identities.has(event.id) || !allowedStatuses.has(event.status)) return false;
-    if (!/^[a-zA-Z0-9._:-]{1,120}$/.test(event.id) || !Array.isArray(event.issues) || !event.issues.every(issue => typeof issue === 'string') || !Array.isArray(event.history)) return false;
+    if (!validEventId(event.id) || !Array.isArray(event.issues) || !event.issues.every(issue => typeof issue === 'string') || !Array.isArray(event.history)) return false;
     if (![event.attempts, event.cycle_attempts, event.duplicates, event.created_at, event.updated_at].every(n => Number.isSafeInteger(n) && n >= 0)) return false;
     if (event.status !== 'quarantined' && validateEvent(event.payload).length) return false;
     if (!event.history.every(attempt => attempt && Number.isSafeInteger(attempt.number) && Number.isFinite(attempt.started_at) && typeof attempt.detail === 'string')) return false;
@@ -36,7 +36,7 @@ export class Demo {
   }
   ingest(payload) {
     const issues = validateEvent(payload);
-    if (!payload || typeof payload.id !== 'string' || !/^[a-zA-Z0-9._:-]{1,120}$/.test(payload.id)) throw new Error('Provide a valid event ID first.');
+    if (!payload || !validEventId(payload.id)) throw new Error('Provide a valid event ID first.');
     const existing = this.events.find(e => e.id === payload.id);
     if (existing) {
       if (canonical(existing.payload) !== canonical(payload)) { this.log(payload.id, 'identity_conflict'); this.save(); throw new Error('Same ID, different content. Use a new event ID.'); }

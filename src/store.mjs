@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { canonical, validateEvent, retryDelay, retryable } from '../public/contract.js';
+import { canonical, validateEvent, validEventId, retryDelay, retryable } from '../public/contract.js';
 import { digest } from './security.mjs';
 
 export class Store {
@@ -46,7 +46,7 @@ export class Store {
   }
   ingest(payload) {
     // An unusable identity cannot be quarantined or deduplicated safely.
-    if (!payload || typeof payload.id !== 'string' || !/^[a-zA-Z0-9._:-]{1,120}$/.test(payload.id)) {
+    if (!payload || !validEventId(payload.id)) {
       return { code: 400, error: 'A valid event id is required.', issues: validateEvent(payload) };
     }
     const serialized = canonical(payload), hash = digest(serialized), now = this.now();
