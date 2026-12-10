@@ -4,7 +4,7 @@
 
 A webhook reliability workbench for the moment an automation meets a real-world failure: an ERP goes offline, the sender retries an order, or a payload changes shape. RelayGuard keeps the original event, shows why delivery stopped, and lets an operator recover it with the same idempotency key.
 
-[Try the interactive demo](https://camilomarino-hsl.github.io/relay-guard/) · [Architecture](docs/architecture.md) · [API](docs/api.md) · [Guía en español](docs/portfolio-es.md)
+[Try the interactive demo](https://hive-systems-labs.github.io/relay-guard/) · [Architecture](docs/architecture.md) · [API](docs/api.md) · [Guía en español](docs/portfolio-es.md)
 
 ![RelayGuard event inbox and recovery timeline](docs/screenshot.png)
 
@@ -16,7 +16,7 @@ Useful for ecommerce-to-ERP integrations, internal automation pipelines, and int
 
 ## Try the incident in 90 seconds
 
-1. Open the [demo](https://camilomarino-hsl.github.io/relay-guard/). It starts with five synthetic orders: one delivered, three dead letters, and one contract failure. A repeated event has already been blocked.
+1. Open the [demo](https://hive-systems-labs.github.io/relay-guard/). It starts with five synthetic orders: one delivered, three dead letters, and one contract failure. A repeated event has already been blocked.
 2. Select a dead letter. Inspect its original payload and its four delivery attempts.
 3. Click **Restore ERP**, then **Replay eligible**. Two orders recover; the permanent rejection still needs a corrected order. The malformed payload remains quarantined.
 4. In **Contract lab**, send an order twice. The second receipt is acknowledged without creating another delivery.
@@ -30,7 +30,7 @@ Useful for ecommerce-to-ERP integrations, internal automation pipelines, and int
 Requires **Node.js 24+**. There are **zero production npm dependencies**. Node's built-in SQLite module may emit an experimental warning on some Node 24 versions.
 
 ```sh
-git clone https://github.com/CamiloMarino-HSL/relay-guard.git
+git clone https://github.com/hive-systems-labs/relay-guard.git
 cd relay-guard
 node src/server.mjs
 ```
