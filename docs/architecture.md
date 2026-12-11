@@ -56,6 +56,6 @@ The API never stores destination response bodies or authentication tokens in aud
 
 - **Node.js built-ins:** small runtime dependency surface, readable HTTP boundary, no framework setup for a local workbench.
 - **SQLite WAL:** inspectable persistence and transactional state changes without a separate database service.
-- **Vanilla browser modules:** the same console runs as a static portfolio demo and against the real API, without a build chain.
+- **Vanilla browser modules:** the same console runs as a static demo and against the real API, without a build chain.
 - **Shared pure contract module:** both demos use the same validation, canonicalization and retry rules. The browser intentionally does not claim to implement real server authentication or durable queue semantics.
 - **Playwright only for development:** actual browser interaction checks and exportable screenshots.

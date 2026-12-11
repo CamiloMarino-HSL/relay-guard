@@ -2,9 +2,11 @@
 
 **Every event. Accounted for.**
 
+[![Tests](https://github.com/hive-systems-labs/relay-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/hive-systems-labs/relay-guard/actions/workflows/ci.yml)
+
 A webhook reliability workbench for the moment an automation meets a real-world failure: an ERP goes offline, the sender retries an order, or a payload changes shape. RelayGuard keeps the original event, shows why delivery stopped, and lets an operator recover it with the same idempotency key.
 
-[Try the interactive demo](https://hive-systems-labs.github.io/relay-guard/) · [Architecture](docs/architecture.md) · [API](docs/api.md) · [Guía en español](docs/portfolio-es.md)
+[Try the interactive demo](https://hive-systems-labs.github.io/relay-guard/) · [Architecture](docs/architecture.md) · [API](docs/api.md)
 
 ![RelayGuard event inbox and recovery timeline](docs/screenshot.png)
 
@@ -130,7 +132,11 @@ src/       HTTP API, SQLite store, delivery worker and HMAC verification
 public/    Browser console, shared contract and explicitly labeled simulation
 scripts/   Signed webhook sender and evidence verifier
 tests/     Engine, API, security and browser tests
-docs/      Architecture, API, portfolio walkthrough and review evidence
+docs/      Architecture and API guides, screenshots
 ```
+
+## Need this for your own integration?
+
+This repository is a demo with synthetic data. Hive Systems Labs builds the production version: connected to your ERP or API, with your contracts and your recovery rules. [Get in touch](https://hivesystemslabs.com/#contacto) or write to hello@hivesystemslabs.com.
 
 Built by **Camilo Mariño / Hive Systems Labs**. [MIT license](LICENSE).
