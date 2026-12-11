@@ -139,4 +139,4 @@ docs/      Architecture and API guides, screenshots
 
 This repository is a demo with synthetic data. Hive Systems Labs builds the production version: connected to your ERP or API, with your contracts and your recovery rules. [Get in touch](https://hivesystemslabs.com/#contacto) or write to hello@hivesystemslabs.com.
 
-Built by **Camilo Mariño / Hive Systems Labs**. [MIT license](LICENSE).
+[MIT license](LICENSE). Built at [Hive Systems Labs](https://github.com/hive-systems-labs).
